@@ -642,6 +642,36 @@ h3 {
   .week-event-compact .event-flyer {
     width: 9rem;
   }
+
+  .week-event-no-flyer .event-row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(13rem, 0.9fr);
+  }
+
+  .week-event-no-flyer .event-side {
+    height: auto;
+  }
+
+  .week-event-no-flyer .event-date,
+  .week-event-no-flyer .event-copy {
+    position: static;
+    transform: none;
+  }
+
+  .week-event-no-flyer .event-date {
+    margin: 0 0 1.15rem;
+  }
+
+  .week-event-no-flyer .event-copy {
+    height: auto;
+  }
+
+  .week-event-no-flyer .event-actions {
+    align-self: start;
+  }
+
+  .week-event-compact.week-event-no-flyer .event-row {
+    grid-template-columns: minmax(0, 1.15fr) minmax(11rem, 0.7fr);
+  }
 }
 
 .flyer-grid {

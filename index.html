@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NMA Torah Learning Center</title>
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </head>
   <body>
     <a class="skip" href="#event">Skip to events this week</a>
@@ -672,6 +672,7 @@
             }
             showImage(figure, sources, function (url) {
               flyerUrl = url || "";
+              if (!flyerUrl) article.classList.add("week-event-no-flyer");
               if (!flyerUrl || !window.File) return;
               loadFlyerFile(flyerUrl, flyerFileName(item, flyerUrl))
                 .then(function (file) {

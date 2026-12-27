@@ -64,6 +64,8 @@ def attachment(body):
         filename = named.group(1).strip().strip('"')
     file_id = ""
     found = re.search(r"[?&]id=([A-Za-z0-9_-]+)", url)
+    if not found:
+        found = re.search(r"/(?:file/)?d/([A-Za-z0-9_-]+)", url)
     if found:
         file_id = found.group(1)
     return filename, file_id
