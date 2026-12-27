@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T16:29:02Z",
+  "updated": "2026-12-27T19:49:58Z",
   "events": [
     {
       "summary": "NMA Torah Tuesday with Rabbi Bryks",
@@ -18,6 +18,16 @@
       "location": "",
       "filename": "The Body, The soul, and Spiritual Healing 11-10-26.jpeg",
       "fileId": "1Sl0dXj6mTAVj58rgktNPSuVYxvHPmqia",
+      "sponsor": "",
+      "meals": []
+    },
+    {
+      "summary": "NMA Torah Class",
+      "start": "2026-12-30T01:00:00Z",
+      "end": "2026-12-30T03:00:00Z",
+      "location": "",
+      "filename": "Moretov",
+      "fileId": "",
       "sponsor": "",
       "meals": []
     }
