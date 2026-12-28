@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T18:44:43Z",
+  "updated": "2026-12-28T18:54:49Z",
   "events": [
     {
       "summary": "NMA Torah Tuesday with Rabbi Bryks",
@@ -9,7 +9,8 @@
       "filename": "NMA Tuesday Night 11-3.jpeg",
       "fileId": "1JT0rq5svvqlngTWY9XITCgDPYNYn7fk9",
       "sponsor": "",
-      "meals": []
+      "meals": [],
+      "sponsors": []
     },
     {
       "summary": "The Body, the Soul and Spiritual Healing with Chucham Bentsion",
@@ -19,7 +20,8 @@
       "filename": "The Body, The soul, and Spiritual Healing 11-10-26.jpeg",
       "fileId": "1Sl0dXj6mTAVj58rgktNPSuVYxvHPmqia",
       "sponsor": "",
-      "meals": []
+      "meals": [],
+      "sponsors": []
     },
     {
       "summary": "NMA Torah Class",
@@ -29,7 +31,14 @@
       "filename": "Moretov",
       "fileId": "1mx_xIsJSKKPXLkvJz2hA_0QM7iCOJ29h",
       "sponsor": "Sponsored by Roger Mashihi",
-      "meals": []
+      "meals": [],
+      "sponsors": [
+        {
+          "name": "Roger Mashihi",
+          "type": "shiur",
+          "note": ""
+        }
+      ]
     }
   ]
 }
