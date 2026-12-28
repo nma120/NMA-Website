@@ -506,6 +506,75 @@ h3 {
   text-align: center;
 }
 
+.sponsor-line ul,
+.sponsor-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sponsor-line li,
+.sponsor-panel li {
+  overflow-wrap: anywhere;
+}
+
+.sponsor-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sponsor-more {
+  min-height: 2.75rem;
+  border: 0;
+  padding: 0 0.8rem;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sponsor-panel {
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 2.5rem));
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 1.25rem;
+  background: var(--card);
+  color: var(--navy);
+}
+
+.sponsor-panel h3,
+.sponsor-panel-date,
+.sponsor-note {
+  margin: 0;
+}
+
+.sponsor-panel-date,
+.sponsor-kind {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sponsor-panel li {
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+
+.sponsor-kind {
+  display: block;
+}
+
+.sponsor-note {
+  margin-top: 0.25rem;
+  white-space: pre-line;
+}
+
 .week-event .event-flyer {
   width: min(14.5rem, 100%);
   margin: 0;
@@ -625,6 +694,7 @@ h3 {
 
   .week-event .event-flyer {
     position: relative;
+    align-self: start;
     width: 16rem;
   }
 

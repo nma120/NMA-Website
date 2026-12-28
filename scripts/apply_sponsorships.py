@@ -2,17 +2,26 @@
 
 A gift for an evening that is not on the calendar yet becomes a private event,
 with an email and a popup reminder one week before. An evening that already
-exists keeps its current privacy. The first gift for a date is the one named.
+exists keeps its current privacy. The calendar names the first shiur gift for a
+date. The website lists everyone, from the list handed to update_calendar.py.
 """
 
 import json
 import os
 import re
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
+
+# Outside the repository, so it is never committed. It holds no amounts.
+SPONSOR_LIST = Path(tempfile.gettempdir()) / "nma-sponsors.json"
+COMMENT_LABEL = re.compile(r"\b(comments?|message|reason|why)\b", re.I)
+# "Send me a text message?" or "Private message to the board" must stay private.
+NOT_A_COMMENT = re.compile(r"\b(date|text|phone|e-?mail|whatsapp|receive|send|contact|private|refund)\b", re.I)
 
 CALENDAR_ID = "nmatorah26@gmail.com"
 TIMEZONE = ZoneInfo("America/New_York")
@@ -145,6 +154,10 @@ def gift_kind(payment, titles):
     wanted = os.environ.get("ZEFFY_CAMPAIGN_ID", "").strip()
     if wanted and wanted not in (campaign_id, title, form):
         return ""
+    return kind_from(blob)
+
+
+def kind_from(blob):
     if "liquid" in blob or "alcohol" in blob:
         return "liquid"
     if "meal" in blob or "food" in blob:
@@ -155,13 +168,18 @@ def gift_kind(payment, titles):
 
 
 def sponsorship_from(payment, titles):
-    kind = gift_kind(payment, titles)
-    if kind != "shiur" and kind != "meal":
+    kind = kind_from(campaign_text(payment, titles)[3]) or "general"
+    if kind == "liquid":
         return None
     answers = pairs(payment)
     evening = None
     name = ""
+    comments = []
     for question, answer in answers:
+        if COMMENT_LABEL.search(question) and not NOT_A_COMMENT.search(question):
+            if answer not in comments:
+                comments.append(answer)
+            continue
         found = parse_date(answer) or parse_date(question)
         if found and evening is None:
             evening = found
@@ -207,11 +225,41 @@ def sponsorship_from(payment, titles):
     else:
         line = "Sponsored by " + name + dedication
     created = str(payment.get("created") or payment.get("created_at") or payment.get("createdAt") or "")
-    return {"date": evening, "kind": kind, "line": line, "paymentId": str(payment.get("id") or ""), "created": created}
+    note = dedication.strip()
+    note = "\n".join(part for part in [note[:1].upper() + note[1:]] + comments if part)
+    amount = payment.get("amount")
+    refunded = "full" in str(payment.get("refund_status") or "").lower()
+    return {
+        "date": evening,
+        "kind": kind,
+        "line": line,
+        "paymentId": str(payment.get("id") or ""),
+        "created": created,
+        "name": name,
+        "note": note,
+        "amount": amount if isinstance(amount, (int, float)) else 0,
+        "refunded": refunded or str(payment.get("status") or "").lower() == "refunded",
+    }
 
 
 def campaign_ok(payment, titles):
-    return bool(gift_kind(payment, titles))
+    return gift_kind(payment, titles) in ("shiur", "meal")
+
+
+def sponsor_list(gifts):
+    """Every sponsor by date, largest gift first. The amounts are left out.
+
+    "lines" are the calendar lines these gifts account for, so the site does not
+    repeat them, or bring back a refunded one, when it adds hand-entered sponsors.
+    """
+    by_date = {}
+    for gift in sorted(gifts, key=lambda item: (-item["amount"], item["created"], item["paymentId"])):
+        day = by_date.setdefault(gift["date"].isoformat(), {"sponsors": [], "lines": []})
+        day["lines"].append(gift["line"])
+        entry = {"name": gift["name"], "type": gift["kind"], "note": gift["note"]}
+        if not gift["refunded"] and entry not in day["sponsors"]:
+            day["sponsors"].append(entry)
+    return by_date
 
 
 def paged(token, resource):
@@ -408,6 +456,7 @@ def apply_gift(token, gift):
 
 
 def main():
+    SPONSOR_LIST.unlink(missing_ok=True)
     zeffy = os.environ.get("ZEFFY_API_KEY", "").strip()
     google_ready = all(os.environ.get(name, "").strip() for name in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"))
     if not zeffy or not google_ready:
@@ -419,17 +468,21 @@ def main():
     print("Campaigns read:", len(titles))
     print("Payments read:", len(found))
     gifts = []
+    listed = []
     for payment in found:
         status = str(payment.get("status") or "succeeded").lower()
-        if status not in ("succeeded", "success", "paid", "completed"):
-            continue
-        if not campaign_ok(payment, titles):
+        if status not in ("succeeded", "success", "paid", "completed", "refunded"):
             continue
         gift = sponsorship_from(payment, titles)
         if gift:
+            listed.append(gift)
+        if not campaign_ok(payment, titles):
+            continue
+        if gift and not gift["refunded"]:
             gifts.append(gift)
-        else:
+        elif not gift:
             print("Skipped a completed sponsorship. The date or the name was missing.")
+    SPONSOR_LIST.write_text(json.dumps(sponsor_list(listed)), encoding="utf-8")
     gifts.sort(key=lambda item: (item["date"], item["kind"], item["created"], item["paymentId"]))
     seen = set()
     for gift in gifts:

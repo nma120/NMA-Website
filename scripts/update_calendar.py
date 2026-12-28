@@ -1,14 +1,18 @@
 """Refresh data/events.json from the public NMA Google Calendar."""
 
+import html
 import json
 import re
+import tempfile
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 FEED = "https://calendar.google.com/calendar/ical/nmatorah26%40gmail.com/public/full.ics"
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "events.json"
+SPONSOR_LIST = Path(tempfile.gettempdir()) / "nma-sponsors.json"
 
 
 def unfold(text):
@@ -40,10 +44,42 @@ def field(body, name):
     return unescape(match.group(1)) if match else ""
 
 
+def sponsors_from_payments():
+    """The list apply_sponsorships.py leaves for this run, if there is one."""
+    try:
+        return json.loads(SPONSOR_LIST.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def all_sponsors(description, day):
+    """Everyone from the payments, then anyone typed on the calendar by hand."""
+    sponsors = list(day.get("sponsors") or [])
+    known = {line.strip().rstrip(".").lower() for line in day.get("lines") or []}
+    for line in plain(description).splitlines():
+        text = line.strip().rstrip(".")
+        match = re.match(r"(meal )?sponsored by (.+?)(?: (in (?:honor|memory) of .+))?$", text, re.I)
+        if not match or text.lower() in known:
+            continue
+        name = match.group(2)
+        kind = "meal" if match.group(1) else "shiur"
+        if any(item["name"].lower() == name.lower() and item["type"] == kind for item in sponsors):
+            continue
+        note = match.group(3) or ""
+        sponsors.append({"name": name, "type": kind, "note": note[:1].upper() + note[1:]})
+    return sponsors
+
+
+def plain(description):
+    """Google saves a description edited in its app as HTML."""
+    text = re.sub(r"<br\s*/?>|</(?:p|div|li)>", "\n", description, flags=re.I)
+    return html.unescape(re.sub(r"<[^>]+>", "", text))
+
+
 def sponsorship_notes(description):
     shiur = ""
     meals = []
-    for line in description.splitlines():
+    for line in plain(description).splitlines():
         text = line.strip().rstrip(".")
         low = text.lower()
         if low.startswith("meal sponsored by"):
@@ -74,6 +110,7 @@ def attachment(body):
 def events_from_ics(text):
     now = datetime.now(timezone.utc)
     window_end = now + timedelta(days=70)
+    by_date = sponsors_from_payments()
     found = []
     for block in unfold(text).split("BEGIN:VEVENT")[1:]:
         body = block.split("END:VEVENT", 1)[0]
@@ -89,7 +126,9 @@ def events_from_ics(text):
         if not summary or summary.lower() == "busy":
             continue
         filename, file_id = attachment(body)
-        shiur, meals = sponsorship_notes(field(body, "DESCRIPTION"))
+        description = field(body, "DESCRIPTION")
+        shiur, meals = sponsorship_notes(description)
+        day = by_date.get(start.astimezone(ZoneInfo("America/New_York")).date().isoformat()) or {}
         found.append(
             {
                 "summary": summary,
@@ -100,6 +139,7 @@ def events_from_ics(text):
                 "fileId": file_id,
                 "sponsor": shiur,
                 "meals": meals,
+                "sponsors": all_sponsors(description, day),
             }
         )
     found.sort(key=lambda item: item["start"])

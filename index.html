@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>NMA Torah Learning Center</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
   </head>
   <body>
     <a class="skip" href="#event">Skip to events this week</a>
@@ -256,6 +256,15 @@
       <img alt="" />
     </dialog>
 
+    <dialog class="flyer-lightbox" id="sponsor-dialog" aria-labelledby="sponsor-dialog-title">
+      <button class="flyer-close" type="button">Close</button>
+      <div class="sponsor-panel">
+        <h3 id="sponsor-dialog-title">Sponsors</h3>
+        <p class="sponsor-panel-date"></p>
+        <ul></ul>
+      </div>
+    </dialog>
+
     <script>
       (function () {
         var weekBox = document.getElementById("week-events");
@@ -274,12 +283,69 @@
           if (lightbox.showModal) lightbox.showModal();
           else lightbox.setAttribute("open", "");
         }
-        lightbox.querySelector(".flyer-close").addEventListener("click", function () {
-          lightbox.close();
+        var sponsorDialog = document.getElementById("sponsor-dialog");
+        [lightbox, sponsorDialog].forEach(function (dialog) {
+          dialog.querySelector(".flyer-close").addEventListener("click", function () {
+            dialog.close();
+          });
+          dialog.addEventListener("click", function (event) {
+            if (event.target === dialog) dialog.close();
+          });
         });
-        lightbox.addEventListener("click", function (event) {
-          if (event.target === lightbox) lightbox.close();
-        });
+
+        function addText(parent, tag, className, text) {
+          var element = document.createElement(tag);
+          if (className) element.className = className;
+          element.textContent = text;
+          parent.appendChild(element);
+          return element;
+        }
+
+        function openSponsors(sponsors, dateLine) {
+          var kinds = { shiur: "Sponsored the shiur", meal: "Sponsored the meal", general: "General gift" };
+          var list = sponsorDialog.querySelector("ul");
+          sponsorDialog.querySelector(".sponsor-panel-date").textContent = dateLine;
+          list.textContent = "";
+          sponsors.forEach(function (person) {
+            var row = document.createElement("li");
+            addText(row, "strong", "", person.name);
+            addText(row, "span", "sponsor-kind", kinds[person.type] || kinds.general);
+            if (person.note) addText(row, "p", "sponsor-note", person.note);
+            list.appendChild(row);
+          });
+          if (sponsorDialog.showModal) sponsorDialog.showModal();
+          else sponsorDialog.setAttribute("open", "");
+        }
+
+        // Up to five names, already sorted. "See more" opens everyone with their notes.
+        function addSponsors(actions, item, dateLine) {
+          var sponsors = item.sponsors;
+          if (!sponsors) {
+            [item.sponsor].concat(item.meals || []).forEach(function (line) {
+              if (line) addText(actions, "p", "sponsor-line", line);
+            });
+            return;
+          }
+          if (!sponsors.length) return;
+          var box = document.createElement("div");
+          box.className = "sponsor-line";
+          addText(box, "p", "sponsor-label", "Sponsored by");
+          var names = document.createElement("ul");
+          sponsors.slice(0, 5).forEach(function (person) {
+            addText(names, "li", "", person.name);
+          });
+          box.appendChild(names);
+          var hasNote = sponsors.some(function (person) { return person.note; });
+          if (sponsors.length > 5 || hasNote) {
+            var more = addText(box, "button", "sponsor-more", "See more");
+            more.type = "button";
+            more.addEventListener("click", function () {
+              openSponsors(sponsors, dateLine);
+            });
+          }
+          actions.appendChild(box);
+        }
+
         document.addEventListener("click", function (event) {
           var opener = event.target.closest ? event.target.closest(".flyer-open") : null;
           if (!opener) return;
@@ -552,15 +618,8 @@
             calendar.type = "button";
             calendar.className = "btn-share";
             calendar.textContent = "Add to calendar";
-            function addSponsorLine(text) {
-              var sponsored = document.createElement("p");
-              sponsored.className = "sponsor-line";
-              sponsored.textContent = text;
-              actions.appendChild(sponsored);
-            }
-            if (item.sponsor) addSponsorLine(item.sponsor);
-            else actions.appendChild(sponsor);
-            (item.meals || []).forEach(addSponsorLine);
+            addSponsors(actions, item, dateLine);
+            actions.appendChild(sponsor);
             actions.appendChild(whatsApp);
             actions.appendChild(download);
             actions.appendChild(share);
