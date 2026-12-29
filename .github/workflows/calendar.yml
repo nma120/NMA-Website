@@ -8,11 +8,19 @@ on:
 permissions:
   contents: write
 
+# One sync at a time, so a gift is never recorded twice. A second one waits.
+concurrency:
+  group: calendar-sync
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A sync that waited must start from the latest version of the site.
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
